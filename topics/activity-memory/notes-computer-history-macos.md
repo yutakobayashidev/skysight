@@ -4,6 +4,8 @@
 読んだのは、`computer-history` プラグインの定義とスキル、`SkysightSummarizer.md`（237 行）、`SkysightMemoryInstructions.md`（21 行）の全文と、ネイティブのバイナリ `SkyComputerUseService`、`SkyComputerUseClient` から抜き出した文字列である。逆アセンブルも実行もしていない。展開物は `incoming/chatgpt-macos/` にあり、公開していない。
 文字列から分かるのは名前だけで、JSON の入れ子や値の型は分からない。「文字列」と書いた項目は、その範囲の確認である。
 
+> この文書の一部は、後の逆アセンブルの調査（`notes-computer-history-constants.md`）で訂正された。レコードに `suppressionReason` の欄はない。「監視している AX の通知」に挙げたうち `AXMainWindowChanged`、`AXFocusedUIElementChanged`、`AXRowCountChanged`、`AXElementBusyChanged` は、記録器では使われていない。セグメントの長さ（600 秒）と生データの保持期間（48 時間）は確認できた。
+
 ## 結論
 
 - これまで他人の解析から引いていた現行の Computer History の説明は、この版でも成り立つ。イベントの 11 種類、`fullTree` と `diffFromPrevious`、セグメントごとの `events.jsonl` と `metadata.json`、10 分と 6 時間の要約、保存先は、同梱物で確認できた。
