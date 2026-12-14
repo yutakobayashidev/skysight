@@ -22,6 +22,13 @@
 - **プライベートブラウズは窓の表示から判定する**（推論）: `PrivateBrowsingIndicators` という型と、`Private Browsing`、`(Incognito)`、`(In incognito)` の文字列がある。
 - **監視している AX の通知**: `AXFocusedWindowChanged`、`AXMainWindowChanged`、`AXFocusedUIElementChanged`、`AXSelectedTextChanged`、`AXSelectedRowsChanged`、`AXSelectedColumnsChanged`、`AXSelectedChildrenChanged`、`AXSelectedCellsChanged`、`AXRowCountChanged`、`AXElementBusyChanged`。`CGEventTap` も使う。このバイナリは Computer Use と共有なので、どれが記録用かは切り分けられていない。
 
+### 記録器の内部と、差分、抑止の記録（文字列）
+
+- **記録器の持ち物**: `EventStreamRecorder` は、イベントタップ、前面アプリの監視、AX の監視、直前の窓の版、窓ごとの最新の URL、マウスの押下の状態、テキストのバッファと書き出しのタスク、端末の変化のバッファと書き出しのタスク、保留中の AX の通知とデバウンスのタスクを持つ。入力と AX の通知は、ためてからまとめて書いている。
+- **差分の書き方**: 「直前の木からの差分で、`~`、`+`、`-` が、変わった要素、増えた要素、消えた要素を表す」という説明の文がある。消えた要素を ID の範囲でまとめる別の書き方も、機能フラグ（`axTreeDiffingRemovedElementIDRanges`）で用意されている。差分の行数には上限がある（`AccessibilityDifferenceLineBudgetExceeded`）。値は分からない。
+- **抑止の記録のファイル名は `suppressed.jsonl`**: 書き出しの部品（`EventStreamJSONLWriter`）は、通常のファイルと抑止用のファイルの 2 つのハンドルと、1 つのエンコーダを持つ。抑止したレコードを受け取って追記する関数（`appendSuppressed`）の引数は、通常のレコードと同じ型である。抑止したレコードは、中身ごとこのファイルに書かれると読める（推論）。レコードは `suppressionReason` を持つ。
+- **見えている範囲だけを取ったときの印**: `[truncated to visible range] ` という接頭辞がある。
+
 ### 構成（文字列）
 
 - **記録の部品は Record & Replay と共有している**: `EventStreamService`（Record & Replay）と `SkysightService`（Computer History）が同じバイナリにあり、前者は `captureCoordinator` と `maximumDurationSeconds`、後者は `recordFilter`、`segmentWriter`、`memoryPipeline` を持つ。
