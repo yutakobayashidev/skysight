@@ -18,6 +18,8 @@
 | `2023-2e3s.md` | awatcher |
 | `notes-linux-interaction-events.md` | Linux で操作イベントを継続取得できるか（AT-SPI2、Wayluse、Record & Replay のソース読解） |
 | `notes-android-observation.md` | Android で前面アプリ以上の文脈を記録する手段（公式ドキュメントと既存実装のソース読解） |
+| `notes-oai-sky.md` | `@oai/sky` と Linux 版 ChatGPT デスクトップアプリ（公式の `.deb` を展開して静的に読んだ結果） |
+| `notes-computer-history-macos.md` | macOS 版の同梱物で確かめた現行の Computer History（イベントの種類と欄、設定、MCP、要約プロンプト） |
 
 どの実装も実機では動かしていない。以下はすべて資料とソースの読解にもとづく。
 

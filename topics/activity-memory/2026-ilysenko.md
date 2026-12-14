@@ -12,7 +12,7 @@ https://github.com/ilysenko/codex-desktop-linux
 
 ## どんなもの？
 
-- codex-desktop-linux は、OpenAI の公式 macOS アプリからローカルでビルドする非公式の Linux 版 ChatGPT デスクトップアプリである（スター約 4,000）。
+- codex-desktop-linux は、OpenAI が配布する公式の Linux 版 ChatGPT デスクトップアプリ（署名つきの `.deb`）を再パッケージし、既定で無効の Linux 向け機能を足した非公式の配布物である（スター約 4,000）。公式の Linux 版そのものについては `notes-oai-sky.md` を参照。
 - `chronicle-skysight` はそのオプション機能で、最近のデスクトップの状況を記憶として残す。Record & Replay（操作を記録して skill にする機能）なしで単独でも使える。
 - 中身は Rust 製のバックエンド `codex-record-replay-linux skysight` と、Electron のメインプロセスに当てるパッチである。パッチは、上流の Chronicle の記録コントローラの接続先を Linux のバックエンドに向け替える。
 - 単独のプラグインは `codex-record-replay-linux skysight mcp` を起動し、記憶を問い合わせるツールだけを MCP で公開する。

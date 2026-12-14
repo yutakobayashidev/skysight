@@ -17,7 +17,7 @@ https://learn.chatgpt.com/docs/customization/computer-history
 
 - ユーザーの操作を「操作イベントの列」として記録し、定期的に LLM で要約して、ローカルの Markdown ファイル（記憶）に変換する機能。ChatGPT と Codex がその記憶を参照する（公式）。
 - 解こうとしている問題は、チャットの外でユーザーが何をしていたかをエージェントが知らないことである。公式は用途として、休憩前の作業の再開、今朝見ていた文書の特定、繰り返し作業からの skill や automation の提案を挙げている。
-- 対象は macOS の ChatGPT デスクトップアプリで、Pro、Business、Enterprise に限られる。デフォルトはオフで、Memories が有効であることを要する（公式）。Linux 版はない。
+- 対象は macOS の ChatGPT デスクトップアプリで、Pro、Business、Enterprise に限られる。デフォルトはオフで、Memories が有効であることを要する（公式）。ChatGPT デスクトップアプリには公式の Linux 版があるが、Computer History は macOS に限定されている（Linux 版の `app.asar` で確認。`notes-oai-sky.md`）。
 - 処理は 5 段階に分かれる（公式とバンドル解析）。
   1. 収集: クリック、入力、ショートカット、アプリ切り替えと、macOS のアクセシビリティ機能から得られるテキスト
   2. 一時保存: App Group コンテナ内の `segments/<時刻>/events.jsonl` と `metadata.json`。48 時間で削除
