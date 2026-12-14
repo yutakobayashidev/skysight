@@ -20,6 +20,11 @@
 | `notes-android-observation.md` | Android で前面アプリ以上の文脈を記録する手段（公式ドキュメントと既存実装のソース読解） |
 | `notes-oai-sky.md` | `@oai/sky` と Linux 版 ChatGPT デスクトップアプリ（公式の `.deb` を展開して静的に読んだ結果） |
 | `notes-computer-history-macos.md` | macOS 版の同梱物で確かめた現行の Computer History（イベントの種類と欄、設定、MCP、要約プロンプト） |
+| `notes-spans-activitywatch.md` | ActivityWatch の区間の作り方（ハートビートの結合、離席、保存、集計、同期） |
+| `notes-spans-other-implementations.md` | 区間を扱うほかの実装（activitylog、Wakapi、arbtt、Timewarrior、Atuin、OpenTelemetry） |
+| `notes-computer-history-constants.md` | 公式の記録器の定数（逆アセンブルで読んだ、間隔、上限、判定の規則） |
+| `notes-thresholds-in-existing-implementations.md` | 仕様の数値と規則について、既存の実装が使っている値の比較 |
+| `notes-click-target-resolution.md` | Linux でクリックの対象の要素を決める方法（`PointerLocator`、各コンポジタとツールキットの対応） |
 
 どの実装も実機では動かしていない。以下はすべて資料とソースの読解にもとづく。
 
