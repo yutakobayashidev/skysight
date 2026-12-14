@@ -39,6 +39,18 @@ ChatGPT の Computer History（2026-12 時点）が書く形式をそのまま�
 - `<memory>` を `~/.codex/memories/extensions/<名前>/` に向けると、Codex の記憶の統合にそのまま乗る。
 - 区切りは 10 分の固定で、活動がなかった区切りのディレクトリは作らない（IRFlow）。
 
+### 2.1 端末の間の受け渡し（独自）
+
+受け渡しの手段は、この仕様では決めない。決めるのは、ファイルを写すだけで受け渡せるための条件である。
+
+- 区切りのディレクトリは、`metadata.json` に `endedAt` が書かれた時点で確定する。確定した後は、どのファイルも書き換えない。
+- 収集器は、`metadata.json` を一時ファイルに書いてから名前を変える。受け取る側は、`endedAt` のある `metadata.json` を持つディレクトリだけを読む。
+- 確定した区切りは、どの順で届いてもよい。要約器は、区切りの名前（開始時刻）で並べ直す。
+- 遅れて届いた区切りがあるときは、その区切りの 10 分の要約を書き、それを含む 6 時間の要約を書き直す。
+- Android の収集器は、ユーザーが選んだフォルダに書く。アプリ専用の領域は、同期のアプリから読めないからである。
+
+この条件を満たせば、フォルダを同期する道具（Syncthing など）や `adb pull` をそのまま使える。専用の通信の仕組みは作らない。
+
 ## 3. イベントの共通の形
 
 ```json
@@ -113,9 +125,12 @@ URL が取れなかったときは、キーごと省く。
 	2 container (collapsed) Settings
 ```
 
-- 差分の書き方は公式の実物を確認できていない。この仕様では、変化のあった行だけを同じ形式で書き、消えた要素は行頭に `-` を付ける（独自）。
+- 差分では、行頭に `~`（変わった要素）、`+`（増えた要素）、`-`（消えた要素）を付ける（公式。バイナリにこの説明の文がある）。変化のない要素は書かない。
+- 木に変化がなければ `ax` を付けない。
+- 差分の行数が全体の行数の半分を超えたら、差分をやめて `fullTree` を書く（独自。公式にも差分の行数の上限はあるが、値は確認できていない）。
 - Linux の公式の Computer Use は差分を返さない。差分は収集器が計算する。
-- 上限は 1 つの木につき 2,000 行とし、超えた分は切り捨てて最後の行に `[truncated]` と書く（独自）。
+- `text` の上限は 64 KiB とし、超えた分は切り捨てて最後の行に `[truncated]` と書く（独自。IRFlow の実測では、1 つの木の最大は Slack の 53,590 文字だった）。
+- 要素の `value` の上限は 16 KiB とする。端末のように見えている範囲だけを取ったときは、公式と同じく先頭に `[truncated to visible range] ` を付ける（接頭辞は公式、上限は独自）。
 
 ## 5. イベントの種類
 
@@ -127,13 +142,13 @@ URL が取れなかったときは、キーごと省く。
 | `window.changed` | `ax` | 核: AT-SPI の `window:activate`、`object:state-changed:focused`。補助: `wlr-foreign-toplevel-management`、コンポジタの IPC | 核: `TYPE_WINDOW_STATE_CHANGED`。補助: `UsageStatsManager` |
 | `selection.changed` | `selection` | 核: AT-SPI の `object:text-selection-changed`、`object:selection-changed`。Web はブラウザ拡張 | 核: `TYPE_VIEW_TEXT_SELECTION_CHANGED`、`TYPE_VIEW_SELECTED` |
 | `keyboard.text_input` | `keyboard.text`、`keyboard.target` | 核: AT-SPI の `object:text-changed`。Web はブラウザ拡張 | 核: `TYPE_VIEW_TEXT_CHANGED` |
-| `keyboard.submit` | `keyboard.target` | 任意: a11y manager の `KeyboardMonitor`、evdev | 核: 入力欄が空に戻ったことからの推定 |
+| `keyboard.submit` | `keyboard.target` | 任意: a11y manager の `KeyboardMonitor`、evdev | 任意: ハードウェアキーボードの Enter（`onKeyEvent`）。画面上のキーボードでは取らない |
 | `keyboard.shortcut` | `keyboard.keyEquivalent`、`keyboard.modifiers` | 任意: `KeyboardMonitor`、evdev | 取らない |
-| `mouse.click` | `mouse.button`、`mouse.clickCount`、`mouse.target` | 任意: evdev。`target` は直後にフォーカスした要素 | 核: `TYPE_VIEW_CLICKED` |
+| `mouse.click` | `mouse.button`、`mouse.clickCount`、`mouse.target` | 任意: evdev。`target` は 5.2 節の規則で決める | 核: `TYPE_VIEW_CLICKED` |
 | `mouse.context_menu` | 同上 | 任意: evdev の右ボタン | 核: `TYPE_VIEW_LONG_CLICKED`、`TYPE_VIEW_CONTEXT_CLICKED` |
 | `mouse.drag` | `mouse.origin`、`mouse.destination` | 任意: evdev | 取らない |
 | `terminal.value_changed` | `keyboard.target.value` に端末の見えている範囲 | 核: シェルフック（コマンドと終了コード） | 取らない |
-| `debug.error` | 未確認 | 情報源の失敗を書く | 同左 |
+| `debug.error` | `error.source`、`error.message`（独自。公式の欄は未確認） | 情報源の失敗を書く | 同左 |
 
 - `keyboard.text` はその回に入力した分で、`keyboard.target.value` は入力後の欄の全体である（IRFlow）。
 - `mouse.origin` と `mouse.destination` は、それぞれ `app`、`window`、`element` を持つ（IRFlow）。
@@ -151,23 +166,44 @@ URL が取れなかったときは、キーごと省く。
 | `idle.started`、`idle.ended` | なし | `ext-idle-notify-v1` | 画面のオフとオン |
 | `screen.locked`、`screen.unlocked` | なし | ログインマネージャの D-Bus | `KEYGUARD_SHOWN`、`KEYGUARD_HIDDEN` |
 
+### 5.2 Linux でクリックに対象の要素を付ける規則（独自）
+
+macOS の公式の記録器は、クリックの座標から要素を引く。Wayland では、記録器もアプリも画面全体での座標を知らないので、同じ方法は使えない。次の規則で代える。
+
+1. evdev でボタンの押下を受けたら、その時点の前面の `app` と `window` を持つ `mouse.click` を作り、書き出しを 300 ミリ秒だけ待つ。
+2. 待つ間に、同じアプリから AT-SPI の `object:state-changed`（`focused`、`selected`、`checked`、`expanded`、`armed`、`pressed`）か `object:selection-changed` が届いたら、最初に届いたイベントの発生元を `target` にする。
+3. 何も届かなければ、`target` を省いて書く。推定した要素を、確かな対象のように書かない。
+4. 座標は記録しない。
+5. `mouse.drag` は、押下から解放までに 300 ミリ秒以上あり、その間にポインタが動いたときに作る。`origin` と `destination` には、押下と解放のそれぞれの時点の `app` と `window` を入れる。`element` は、押下の時点で選択されていた要素があれば `origin` にだけ入れる。
+
+Android は `TYPE_VIEW_CLICKED` の発生元のノードをそのまま `target` にする。
+
+### 5.3 入力をまとめる規則（独自）
+
+公式の記録器は、文字の入力と端末の変化をバッファにためてから書き出す（公式。バイナリに、テキストと端末のバッファ、書き出しのタスク、AX の通知のデバウンスがある）。間隔の値は確認できていないので、次のように決める。
+
+- `keyboard.text_input`: 同じ要素への `object:text-changed` を 1 件にまとめる。最後の変化から 1 秒たつか、フォーカスが移るか、送信のキーが押されたら書き出す。`text` には、その間に入力された文字を順につないで入れる。
+- `terminal.value_changed`: シェルフックの 1 回の呼び出しを 1 件にする。
+- `window.changed` の `ax`: フォーカスの変化から 250 ミリ秒待ち、その間に届いた変化をまとめて 1 回だけ木を読む。
+- 送信の操作: Android では、送信ボタンのタップが `mouse.click` として記録される。画面上のキーボードの送信キーは、アクセシビリティのサービスに届かないので記録しない（Android の一般的な挙動としての理解で、取得した公式ドキュメントでは確かめていない）。
+
 ## 6. 記録しないものと、その記録
 
 ### 6.1 記録の前に捨てるもの
 
-- **パスワード欄**: 役割が `password text` の要素（Linux）、`isPassword()` が真のノード（Android）は、イベントも木の中の値も捨てる。公式は伏せ字を残すが、長さも残さない（独自）。
+- **パスワード欄**: 役割が `password text` の要素（Linux）、`isPassword()` が真のノード（Android）は、イベントも木の中の値も捨てる。公式は伏せ字を残すが、この仕様では長さも残さない（独自。安全側に倒すと決めた）。
 - **プライベートブラウズ**: 設定にかかわらず常に捨てる（公式）。Linux はブラウザ拡張の `incognito` の値と窓の題名、Android は窓の題名で判定する。
 - **秘密らしい文字列**: 書き込む前に、公式と同じ 5 つの文字列に置き換える（置換文字列は公式、判定の規則は独自）。`[REDACTED_API_KEY]`、`[REDACTED_AWS_ACCESS_KEY]`、`[REDACTED_BEARER_TOKEN]`、`[REDACTED_SECRET]`、`[REDACTED_CREDIT_CARD]`。
 
 ### 6.2 `suppressed.jsonl`
 
-記録しなかったイベントごとに 1 行を書く。中身は書かない。公式にも同じ役目のファイルがあるが、形は確認できていないので独自に定める。
+記録しなかったイベントごとに 1 行を書く。ファイル名は公式と同じである（公式）。公式は、抑止したレコードを通常のレコードと同じ符号化でこのファイルに書く（バイナリのシンボルからの推論）。除外したアプリの中身がディスクに残ることになるので、この仕様では中身を書かず、時刻、種類、理由、アプリの識別子だけを書く（独自）。
 
 ```json
-{"timestamp":"2026-08-14T05:27:03Z","kind":"keyboard.text_input","reason":"urlExcluded","app":{"bundleIdentifier":"org.mozilla.firefox"}}
+{"timestamp":"2026-08-14T05:27:03Z","kind":"keyboard.text_input","suppressionReason":"urlExcluded","app":{"bundleIdentifier":"org.mozilla.firefox"}}
 ```
 
-| `reason` | 意味 | 出どころ |
+| `suppressionReason` | 意味 | 出どころ |
 |---|---|---|
 | `applicationExcluded` | アプリの方針で除外 | 公式 |
 | `urlExcluded` | URL の方針で除外 | 公式 |
@@ -231,15 +267,20 @@ URL が取れなかったときは、キーごと省く。
 | 時刻の精度 | 秒 | ミリ秒まで書いてよい |
 | 役割の語彙 | macOS の AX | プラットフォームの名前のまま |
 | パスワード欄 | 伏せ字が残る | 何も残さない |
-| 抑止の記録の形 | 未確認 | `suppressed.jsonl` を定義 |
+| 抑止の記録 | `suppressed.jsonl` にレコードごと書く（推論） | 同じファイル名で、中身を書かない |
+| クリックの対象 | 座標から要素を引く | 直後の状態変化から決める。決まらなければ省く |
 | 情報源の状態 | なし | `metadata.json` の `sources` |
 | 追加の種類 | なし | 通知、メディア、アイドル、ロック |
 | 要約のモデル | `codex exec` と `openai-memgen` に固定 | 外部コマンドを設定で指定 |
 
-## 12. 決まっていないこと
+## 12. 実装で検証すること
 
-- 公式の差分（`diffFromPrevious`）のテキストの形。4.4 節は独自の定義である。
-- 公式の `debug.error` と `session.ended` が持つ欄。
-- evdev で得たクリックを UI の要素に結び付ける方法。Wayland では画面全体の座標から要素を引けるかを確かめていない。
-- Android の端末から Linux へセグメントを送る経路。
-- 木の上限（2,000 行）と、`object:text-changed` をまとめる間隔。実測で決める。
+形式として決めていないことは残っていない。次の値と規則は、公式の値が分からないまま決めたので、実装して実測で見直す。
+
+- 5.2 節の待ち時間（300 ミリ秒）と、状態変化から対象を決める規則の当たり具合。
+- 5.3 節のまとめる間隔（1 秒、250 ミリ秒）。
+- 4.4 節の上限（64 KiB、16 KiB）と、差分をやめる条件（半分）。
+- 2.1 節の、Android でユーザーが選んだフォルダに書き続けられるか。
+- 9 節の保持期間（48 時間）。
+
+公式の側で確認できていないのは、`session.ended` が追加の欄を持つかと、`debug.error` の欄である。この仕様では、`session.ended` は共通のキーだけを持つと決めた。
