@@ -1,0 +1,5 @@
+incoming/*
+!incoming/references.bib
+!incoming/REVISIONS.tsv
+.direnv/
+result
